@@ -100,3 +100,5 @@ body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webki
 #dev input[type=range]{width:120px}
 #dev button{font:inherit;margin:2px 2px 0 0;padding:2px 6px}
 .cred{margin-top:8px;font-size:10px;color:var(--mut);text-align:right}
+/* 低い画面・X の中: 結果の下の広告が入るよう、数字と3Dを詰める（2026-12-25 ad-check で 553・x が offscreen） */
+@media (max-height:720px){.rnum b{font-size:44px}.rnum span{font-size:18px}.r3d{min-height:70px;margin:4px 0}.stats{font-size:11.5px}.stats div{padding:1px 0}.rsub{margin:6px 0 2px}.rsub .btn{min-height:40px}.rbtns .btn.big,.rbtns .btn.sq{min-height:46px}}

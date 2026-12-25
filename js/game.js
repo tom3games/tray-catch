@@ -2,12 +2,12 @@
 window.__jsUp = true
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import RAPIER from '../vendor/rapier.mjs?v=2'
-import { initPhysics, createPhys, TUNE } from './phys.js?v=2'
-import { ITEMS } from './items.js?v=2'
-import { makeWave, solveLaunch, rng, DIFF } from './waves.js?v=2'
-import { createView, loadAssets } from './view.js?v=2'
-import { t, lang, setLang, apply as applyLang, onLang, titleFor, LANGS } from './i18n.js?v=2'
+import RAPIER from '../vendor/rapier.mjs?v=4'
+import { initPhysics, createPhys, TUNE } from './phys.js?v=4'
+import { ITEMS } from './items.js?v=4'
+import { makeWave, solveLaunch, rng, DIFF } from './waves.js?v=4'
+import { createView, loadAssets } from './view.js?v=4'
+import { t, lang, setLang, apply as applyLang, onLang, titleFor, LANGS } from './i18n.js?v=4'
 
 const $ = id => document.getElementById(id)
 const Q = new URLSearchParams(location.search)
@@ -56,6 +56,8 @@ const stage = $('stage')
 function onMove(dx, dy) {
   const w = innerWidth, h = innerHeight
   // 画面の大きさで正規化（横は画面幅の 55% でトレーの可動範囲の端から端、縦は画面の高さの 35% で上下いっぱい）
+  // 2026-12-25 夜: 横に動かす途中の小さな上下のずれは拾わない（トレーが上下にふらつく）
+  if (Math.abs(dy) < Math.abs(dx) * 0.6) dy = 0
   IN.x = Math.max(-TUNE.xRange, Math.min(TUNE.xRange, IN.x + dx / (w * 0.55) * TUNE.xRange * 2))
   IN.h = Math.max(0, Math.min(1, IN.h - dy / (h * 0.35)))
   if (G.P) G.P.setTarget(IN.x, IN.h)

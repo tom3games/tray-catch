@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>tray-catch 揺らしで落ちる量</title></head><body><pre id="out">running…</pre>
+<script type="module">
+// 受けに行く動き（左右へ行って止まる×6）で、積んだ10個のうち何個落ちるかを測る。傾きの手当て（lean）は止めて、動かした分だけを見る
+import RAPIER from './vendor/rapier.mjs?v=1'
+import { initPhysics, createPhys, TUNE } from './js/phys.js'
+import { ITEMS } from './js/items.js'
+await initPhysics(RAPIER)
+const Q = new URLSearchParams(location.search)
+for (const [k, v] of Q) if (k in TUNE) TUNE[k] = Number(v)
+if (Q.get('adMul')) for (const d of Object.values(ITEMS)) d.ad = (d.ad ?? 0.2) * Number(Q.get('adMul'))
+const sets = [
+  ['plate', 'bread', 'milk', 'onigiri', 'pudding', 'sandwich', 'apple', 'smallplate', 'can', 'orange'],
+  ['bread', 'burger', 'donut', 'egg', 'plate', 'coppe', 'banana', 'cup', 'bread', 'onigiri'],
+  ['smallplate', 'milk', 'bread', 'apple', 'sandwich', 'bowl', 'pudding', 'bottle', 'spoon', 'bread'],
+  ['onigiri', 'orange', 'plate', 'milk', 'bread', 'can', 'donut', 'sandwich', 'egg', 'pudding'],
+  ['bread', 'plate', 'coppe', 'smallplate', 'apple', 'burger', 'bottle', 'onigiri', 'banana', 'cup'],
+  ['plate', 'onigiri', 'bread', 'sandwich', 'milk', 'pudding', 'bread', 'orange', 'can', 'donut'],
+]
+const moves = [0.35, -0.2, 0.3, -0.35, 0.1, -0.3, 0.25, 0]
+const run = (P, sec) => { for (let i = 0, n = Math.round(sec / TUNE.dt); i < n; i++) P.step() }
+const out = []
+for (const kinds of sets) {
+  const P = createPhys(); P.tray.noLean = true; P.setTarget(0, 0.25); run(P, 0.5)
+  const cols = [[-0.12, -0.07], [0, -0.07], [0.12, -0.07], [-0.12, 0.07], [0, 0.07], [0.12, 0.07]]
+  let k = 0
+  for (const kind of kinds) {
+    const [x, z] = cols[k % cols.length]; k++
+    let h = P.tray.p.y + P.tray.top
+    for (const it of P.items.values()) if (it.state !== 'LOST') { const p = it.body.translation(); if (Math.abs(p.x - P.tray.p.x - x) < 0.09 && Math.abs(p.z - P.tray.p.z - z) < 0.09) h = Math.max(h, P.topOf(it)) }
+    P.spawn(kind, { p: { x: P.tray.p.x + x, y: h + ITEMS[kind].size[1] / 2 + 0.04, z: P.tray.p.z + z }, landed: true }); run(P, 0.5)
+  }
+  run(P, 2)
+  const before = P.cur
+  for (const m of moves) { P.setTarget(m, 0.25); run(P, Number(Q.get('hold') || 0.45)) }
+  run(P, 1.5)
+  out.push({ before, after: P.cur, fell: before - P.cur, lost: [...P.items.values()].filter(i => !i.counted).map(i => i.def.id).join(',') })
+}
+const sum = out.reduce((s, o) => s + o.fell, 0)
+window.__spill = { sets: out, fellTotal: sum, beforeTotal: out.reduce((s, o) => s + o.before, 0) }
+document.getElementById('out').textContent = JSON.stringify(window.__spill)
+</script></body></html>

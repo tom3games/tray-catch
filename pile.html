@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>tray-catch 山に落とした物が残る数</title></head><body><pre id="out">running…</pre>
+<script type="module">
+// 静止したトレーの真ん中付近へ、ゲームと同じ勢い（手前へ約1m/s・下へ約3.5m/s）で12個を順に落とし、残った数を数える
+import RAPIER from './vendor/rapier.mjs?v=1'
+import { initPhysics, createPhys, TUNE } from './js/phys.js'
+import { ITEMS } from './js/items.js'
+await initPhysics(RAPIER)
+const Q = new URLSearchParams(location.search)
+for (const [k, v] of Q) if (k in TUNE) TUNE[k] = Number(v)
+if (Q.get('restMul')) for (const d of Object.values(ITEMS)) d.rest = d.rest * Number(Q.get('restMul'))
+if (Q.get('frAdd')) for (const d of Object.values(ITEMS)) d.fr = Math.min(1, d.fr + Number(Q.get('frAdd')))
+const run = (P, sec) => { for (let i = 0, n = Math.round(sec / TUNE.dt); i < n; i++) P.step() }
+const sets = [
+  ['plate', 'bread', 'milk', 'onigiri', 'pudding', 'sandwich', 'apple', 'smallplate', 'can', 'orange', 'burger', 'donut'],
+  ['bread', 'burger', 'donut', 'egg', 'plate', 'coppe', 'banana', 'cup', 'bread', 'onigiri', 'milk', 'sandwich'],
+  ['smallplate', 'milk', 'bread', 'apple', 'sandwich', 'bowl', 'pudding', 'bottle', 'spoon', 'bread', 'plate', 'onigiri'],
+  ['onigiri', 'orange', 'plate', 'milk', 'bread', 'can', 'donut', 'sandwich', 'egg', 'pudding', 'burger', 'bread'],
+]
+const lower = Q.get('lower') === '1'
+let rnd = 1; const r = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647
+const out = []
+for (const kinds of sets) {
+  const P = createPhys(); P.tray.noLean = true; P.setTarget(0, 0.3); run(P, 0.5)
+  for (const k of kinds) {
+    const tx = (r() * 2 - 1) * 0.08, tz = P.tray.p.z + (r() * 2 - 1) * 0.04
+    const T = 0.65, y0 = P.tray.p.y + 1.0
+    // 着く点へ T 秒で届く初速（手前へ約1.3m/s）
+    const p0 = { x: tx + (r() * 2 - 1) * 0.3, y: P.tray.p.y + 0.3, z: tz - 0.85 }
+    const v = { x: (tx - p0.x) / T, y: (P.tray.p.y + 0.06 - p0.y + 4.905 * T * T) / T, z: (tz - p0.z) / T }
+    P.spawn(k, { p: p0, v, w: { x: (r() - 0.5) * 4, y: (r() - 0.5) * 4, z: (r() - 0.5) * 4 } })
+    if (lower) { run(P, T - 0.25); P.setTarget(0, 0.12); run(P, 0.5); P.setTarget(0, 0.3); run(P, 0.3) } else run(P, T + 0.55)
+  }
+  run(P, 2)
+  out.push(P.cur)
+}
+window.__pile = { cur: out, total: out.reduce((a, b) => a + b, 0), of: sets.length * 12 }
+document.getElementById('out').textContent = JSON.stringify(window.__pile)
+</script></body></html>

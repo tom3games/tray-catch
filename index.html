@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script id="ghMove">if(location.hostname==='tom3games.github.io'){location.replace('https://tom3games.com/play/tray-catch/'+location.search+location.hash)}</script>
+<link rel="canonical" href="https://tom3games.com/play/tray-catch/">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>TRAY HERO｜なんでみんな滑るんだよ</title>
+<meta name="description" content="学食で次々と人が滑る。空中に飛んだ牛乳パック・食パン・りんご・皿を、手に持ったトレーで受け止めて積み上げる3D物理ゲーム。積んだ物にも慣性が効く。同時に何個積めるか。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="TRAY HERO｜なんでみんな滑るんだよ">
+<meta property="og:description" content="次々と人が滑る学食で、飛んでくる食べ物をトレーで受け止めて積み上げる。何個まで積める？">
+<meta property="og:image" content="https://tom3games.com/play/tray-catch/og.png">
+<meta property="og:url" content="https://tom3games.com/play/tray-catch/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2b2622">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div id="loading"><svg viewBox="0 0 140 80" aria-hidden="true"><path d="M8 70h124" stroke="#cbbfae" stroke-width="2"/><g class="ld"><rect x="30" y="50" width="80" height="7" rx="3" fill="#9a6a45"/><rect x="44" y="22" width="16" height="28" fill="#fbfbf8" stroke="#2f6fc4" stroke-width="2"/><path d="M44 22l8-8 8 8" fill="#fbfbf8" stroke="#2f6fc4" stroke-width="2"/><rect x="64" y="42" width="30" height="8" rx="2" fill="#f1d7a5" stroke="#c98a45" stroke-width="2"/><circle cx="84" cy="34" r="8" fill="#d4352f"/></g></svg><p data-i="loading">学食、本日も営業中</p><div class="bar"><i id="ldBar"></i></div></div>
+
+<section id="title" class="view" hidden>
+  <button id="btnLang" class="lang" data-ia="lang"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" fill="none"/></svg><span id="langL">JA</span></button>
+  <button id="btnSnd" class="icon-btn snd" data-ia="sound"><svg viewBox="0 0 24 24" class="ic"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path id="sndWave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none"/></svg></button>
+  <div class="t-head">
+    <p class="kicker" data-i="kicker">なんでみんな滑るんだよ</p>
+    <h1 class="logo" aria-label="TRAY HERO"><span class="l1">TRAY</span><span class="l2">HERO</span></h1>
+    <p class="tagline" data-i="tagline"></p>
+  </div>
+  <div class="t-foot">
+    <p id="bestRow" class="bestrow" hidden><span data-i="best"></span> <b id="bestV"></b></p>
+    <div class="t-row">
+      <button id="btnStart" class="btn primary big"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><rect x="3" y="13" width="18" height="4" rx="1.5" fill="currentColor" stroke="none"/><rect x="7" y="5" width="4" height="8" fill="none"/><circle cx="15" cy="10" r="3" fill="none"/></svg><span data-i="start">はじめる</span></button>
+      <button id="btnHow" class="btn round" data-ia="how"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M9 9.2a3 3 0 1 1 4.2 2.8c-.8.4-1.2 1-1.2 1.9v.6" fill="none"/><circle cx="12" cy="18" r=".6" fill="currentColor"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="view" hidden>
+  <div class="hwrap">
+    <div class="hcard">
+      <p class="memo-h" data-i="memo">学食のおしらせ</p>
+      <div id="hPages">
+        <ol class="hp" data-p="0">
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="30" width="32" height="5" rx="2" class="fg"/><path d="M6 20h8M34 20h8M24 10v8" class="ln thin"/><circle cx="24" cy="22" r="4" class="ac"/></svg><span data-i="h1a"></span></li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="36" width="28" height="4" rx="2" class="fg"/><rect x="20" y="8" width="8" height="14" class="ac"/><path d="M24 24v8M20 28l4 4 4-4" class="ln"/></svg><span data-i="h1b"></span></li>
+        </ol>
+        <ol class="hp" data-p="1" hidden>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="34" width="32" height="4" rx="2" class="fg"/><rect x="18" y="20" width="10" height="14" class="ac" transform="rotate(-14 23 27)"/><path d="M40 22h-10M34 18l-4 4 4 4" class="ln thin"/></svg><span data-i="h2a"></span></li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="30" width="28" height="4" rx="2" class="fg"/><circle cx="24" cy="14" r="5" class="ac"/><path d="M24 36v8M20 40l4 4 4-4" class="ln"/></svg><span data-i="h2b"></span></li>
+        </ol>
+        <ol class="hp" data-p="2" hidden>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 42h40" class="ln"/><circle cx="16" cy="38" r="4" class="ac"/><path d="M30 30l8 8M38 30l-8 8" class="ln"/></svg><span data-i="h3a"></span></li>
+          <li><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="36" width="32" height="4" rx="2" class="fg"/><rect x="14" y="28" width="20" height="8" class="ac"/><rect x="18" y="18" width="12" height="10" class="fg"/><circle cx="24" cy="12" r="5" class="ac"/></svg><span data-i="h3b"></span></li>
+        </ol>
+      </div>
+      <p class="cred">VOICEVOX:青山龍星・玄野武宏</p>
+    </div>
+    <div class="hnav"><span id="hPg">1/3</span><button id="btnHowNext" class="btn primary"><span id="hNextL" data-i="next">次へ</span><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none"/></svg></button></div>
+    <div id="howAd"></div>
+  </div>
+</section>
+
+<section id="play" class="view" hidden>
+  <div class="hud">
+    <div class="cnt"><small data-i="stack">積載</small><b id="curV">0</b></div>
+    <div id="miss" class="miss"></div>
+    <div class="cnt hi"><small data-i="hi">最高</small><b id="maxV">0</b></div>
+  </div>
+  <div id="pop" class="pop" hidden></div>
+  <div id="dragTip" class="dragtip" hidden><i class="fing"></i><span data-i="dragHint"></span></div>
+  <button id="btnToRes" class="btn sub tores" hidden data-i="toResult">結果へ</button>
+  <div id="pad" class="pad"></div>
+</section>
+
+<section id="result" class="view" hidden>
+  <div class="rcard">
+    <div class="rhead"><span data-i="resLabel">最高積載記録</span><em id="rNew" data-i="newBest" hidden></em></div>
+    <div class="rnum"><b id="rN">0</b><span data-i="unit">個</span></div>
+    <div class="r3d"><canvas id="rCanvas"></canvas><small data-i="rotHint"></small></div>
+    <dl class="stats">
+      <div><dt data-i="sTitle"></dt><dd id="sTitle"></dd></div>
+      <div><dt data-i="sSaved"></dt><dd id="sSaved"></dd></div>
+      <div><dt data-i="sCaught"></dt><dd id="sCaught"></dd></div>
+      <div><dt data-i="sWeight"></dt><dd id="sWeight"></dd></div>
+      <div><dt data-i="sHeight"></dt><dd id="sHeight"></dd></div>
+      <div><dt data-i="best"></dt><dd id="sBest"></dd></div>
+      <div><dt data-i="sMet"></dt><dd id="sMet"></dd></div>
+      <div><dt data-i="sFull"></dt><dd id="sFull"></dd></div>
+    </dl>
+    <div class="rsub"><button id="btnReplay" class="btn sub"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg><span data-i="replay"></span></button><button id="btnImg" class="btn sub"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" fill="none"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M5 18l5-5 3 3 3-3 3 3" fill="none"/></svg><span data-i="shareImg"></span></button></div>
+    <div class="rbtns" data-ad-anchor><button id="btnAgain" class="btn primary big" data-i="again">もう一回</button><button id="btnPost" class="btn sub sq x" type="button" aria-label="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L1.8 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg></button></div>
+  </div>
+</section>
+
+<div id="replayBar" class="replaybar" hidden><span id="rpNote"></span><button id="btnRpClose" class="btn sub" data-i="close">閉じる</button></div>
+<div id="dev" hidden></div>
+
+<script>
+(function(){
+  var opt={passive:false};
+  ['gesturestart','gesturechange','gestureend'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()},opt)});
+  document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1&&e.cancelable)e.preventDefault()},opt);
+  var lastEnd=0;document.addEventListener('touchend',function(e){var n=Date.now();if(n-lastEnd<300&&e.cancelable&&!(e.target.closest&&e.target.closest('button,a')))e.preventDefault();lastEnd=n},opt);
+  document.addEventListener('dblclick',function(e){e.preventDefault()},opt);
+  window.addEventListener('wheel',function(e){if(e.ctrlKey)e.preventDefault()},opt);
+  window.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0',';'].indexOf(e.key)>=0)e.preventDefault()});
+})();
+(function(){
+  var errs=[];
+  window.addEventListener('error',function(e){errs.push((e.message||'error')+' @'+(e.filename||'')+':'+(e.lineno||''))});
+  window.addEventListener('unhandledrejection',function(e){errs.push('reject: '+(e.reason&&e.reason.message||e.reason))});
+  setTimeout(function(){
+    if(window.__jsUp) return;
+    var d=document.createElement('div');d.id='boot-err';
+    d.textContent='起動できませんでした / failed to start\n'+(errs.join('\n')||'(no error captured)')+'\n'+navigator.userAgent;
+    document.body.appendChild(d);
+  },12000);
+})();
+</script>
+<script src="sfx.js?v=2"></script>
+<script type="module" src="js/game.js?v=2"></script>
+<script src="support.js?v=2" data-ja="牛乳パック1本" data-en="a carton of milk" data-ko="우유 한 팩"></script>
+</body>
+</html>

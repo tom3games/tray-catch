@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>tray-catch 物理テスト</title>
+<style>body{font:13px/1.5 -apple-system,sans-serif;background:#f6f3ee;color:#222;padding:12px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 6px;vertical-align:top}.ok{color:#176b2c;font-weight:700}.ng{color:#b3261e;font-weight:700}</style>
+</head><body><h1>物理テスト（brief 60）</h1><div id="out">running…</div>
+<script type="module">
+import RAPIER from './vendor/rapier.mjs?v=1'
+import { initPhysics } from './js/phys.js'
+import { runPhysTests } from './js/tests.js'
+await initPhysics(RAPIER)
+const res = runPhysTests()
+window.__testResults = res
+document.getElementById('out').innerHTML = '<table><tr><th>テスト</th><th>期待</th><th>結果</th><th>数値</th></tr>' + res.map(r => `<tr><td>${r.name}</td><td>${r.expect}</td><td class="${r.pass ? 'ok' : 'ng'}">${r.pass ? 'OK' : 'NG'}</td><td>${r.err ? r.err : Object.entries(r.m || {}).map(([k, v]) => k + ': ' + v).join('<br>')} <small>(${r.ms}ms)</small></td></tr>`).join('') + '</table>'
+</script></body></html>

@@ -3,14 +3,16 @@ window.__jsUp = true
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import RAPIER from '../vendor/rapier.mjs?v=4'
-import { initPhysics, createPhys, TUNE } from './phys.js?v=4'
+import { initPhysics, createPhys, TUNE } from './phys.js?v=6'
 import { ITEMS } from './items.js?v=4'
-import { makeWave, solveLaunch, rng, DIFF } from './waves.js?v=4'
+import { makeWave, solveLaunch, rng, DIFF } from './waves.js?v=6'
 import { createView, loadAssets } from './view.js?v=4'
 import { t, lang, setLang, apply as applyLang, onLang, titleFor, LANGS } from './i18n.js?v=4'
 
 const $ = id => document.getElementById(id)
 const Q = new URLSearchParams(location.search)
+// 2026-12-26 調整用: ?T.名前=値 で TUNE、?D.名前=値 で DIFF を上書き（bot で数字を振るため。普段の遊びでは使わない）
+for (const [k, v] of Q) { const n = k.slice(2); if (k.startsWith('T.') && n in TUNE) TUNE[n] = Number(v); if (k.startsWith('D.') && n in DIFF) DIFF[n] = Number(v) }
 const DEV = Q.has('dev')
 const URL_GAME = 'https://tom3games.com/play/tray-catch/'
 const Snd = window.Snd

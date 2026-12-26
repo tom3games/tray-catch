@@ -31,7 +31,10 @@ for (const kinds of sets) {
   }
   run(P, 2)
   const before = P.cur
-  for (const m of moves) { P.setTarget(m, 0.25); run(P, Number(Q.get('hold') || 0.45)) }
+  // 2026-12-26 ?ts=0.5 でスロー中（物理時間が実時間の ts 倍）に同じ実時間の速さで揺らした時を測る
+  const TS = Number(Q.get('ts') || 1); P.timeScale = TS
+  for (const m of moves) { P.setTarget(m, 0.25); run(P, Number(Q.get('hold') || 0.45) * TS) }
+  P.timeScale = 1
   run(P, 1.5)
   out.push({ before, after: P.cur, fell: before - P.cur, lost: [...P.items.values()].filter(i => !i.counted).map(i => i.def.id).join(',') })
 }

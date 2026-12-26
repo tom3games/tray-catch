@@ -16,7 +16,7 @@ export const TUNE = {
   // トレー（brief 13 の初期案: 幅45〜50cm・奥行き32〜38cm・縁1〜2cm・400〜700g）
   trayW: 0.46, trayD: 0.34, trayTh: 0.012, rimH: 0.02, trayFr: 0.9, trayRest: 0.1, trayMass: 0.55,
   // 手の動き（物理時間で。brief 20: 水平1.5〜3.0m/s・垂直1.0〜2.0m/s・加速度5〜12m/s²）
-  vmaxH: 3.0, vmaxV: 1.5, amax: 10, follow: 18, amaxLoad: 0.2, amaxLoadX: 0.1, slowHand: 0,  // 2026-12-26 横だけ載せた重さでの減速を半分に（積むほど指に遅れる）。slowHand=スロー中に手を実時間へ寄せる指数（0=しない・1=完全）。0.5 でスロー中の遅れは約180→60msになるが、human 10.2→8.7・expert 10.3→7 で human<expert が崩れるので 0 に戻した slowHand: 0,  // 2026-12-25 夜 本人「左右がふらふら・指に合ってない」: 指を止めて 0.4〜0.5秒遅れていた→上限を上げて 0.35秒に（14 にすると 0.1秒だが bot の積む数が 9.8→7.3 個に落ちた）  // 2026-12-25 載せた重さで手の加速が落ちる（amax/(1+0.2·kg)・揺らしで落ちる量を減らす）
+  vmaxH: 3.0, vmaxV: 1.5, amax: 10, follow: 18, amaxLoad: 0.2, amaxLoadX: 0.1, slowHand: 1, slowCarry: 1,  // 2026-12-26 夕 本人「スロー中も指どおりに」で 1（スロー中も手は実時間）。上の物へは同じ割合の速さを渡して滑りを普段どおりに・waves/bot を作り直した。以下は前の記録: 2026-12-26 横だけ載せた重さでの減速を半分に（積むほど指に遅れる）。slowHand=スロー中に手を実時間へ寄せる指数（0=しない・1=完全）。0.5 でスロー中の遅れは約180→60msになるが、human 10.2→8.7・expert 10.3→7 で human<expert が崩れるので 0 に戻した slowHand: 0,  // 2026-12-25 夜 本人「左右がふらふら・指に合ってない」: 指を止めて 0.4〜0.5秒遅れていた→上限を上げて 0.35秒に（14 にすると 0.1秒だが bot の積む数が 9.8→7.3 個に落ちた）  // 2026-12-25 載せた重さで手の加速が落ちる（amax/(1+0.2·kg)・揺らしで落ちる量を減らす）
   xRange: 0.62, y0: 0.9, y1: 1.3, z0: 0.06, z1: -0.12,
   // 傾き（brief 16: 通常3〜6度・急な時8〜12度）
   // 2026-12-25 加速で手首が倒れる分を 0.0065→0.03 に（急に動かした時に上の物が慣性で滑る量が減る。揺らしの計測 spill.html で 12/57→5/56 個）
@@ -109,6 +109,9 @@ export function createPhys(opt = {}) {
       const want = { x: ax(tx - tray.p.x, T.vmaxH, hx), y: ax(ty - tray.p.y, T.vmaxV), z: ax(tz - tray.p.z, T.vmaxV) }
       for (const k of ['x', 'y', 'z']) { const a2 = k === 'x' ? TUNE.amax / (1 + TUNE.amaxLoadX * P.curWeight) * hx * hx : am; const dv = Math.max(-a2 * dt, Math.min(a2 * dt, want[k] - tray.v[k])); tray.v[k] += dv }
     }
+    // 2026-12-26 slowHand=1 にした分: スロー中に手を実時間で動かすと物理時間での加速が hx² 倍になり、上の物が滑って落ちる。
+    // 載っている物にも手の速さの変化の (1-1/hx²) を渡し、物が感じる加速を実時間で動かした時と同じにする（見た目は指どおり・崩れ方は普段どおり）
+    { const hx = tray.hx || 1; if (hx > 1.0001 && T.slowCarry) { const dvx = (tray.v.x - vOld.x) * (1 - 1 / (hx * hx)); if (Math.abs(dvx) > 1e-6) for (const it of P.items.values()) if ((it.sup || it.carry) && it.state !== 'LOST') { const v = it.body.linvel(); it.body.setLinvel({ x: v.x + dvx, y: v.y, z: v.z }, true) } } }
     for (const k of ['x', 'y', 'z']) { tray.a[k] = (tray.v[k] - vOld[k]) / dt; tray.p[k] += tray.v[k] * dt }
     // 傾き: 加速度（手首が遅れる）＋片寄った重さ＋強い衝撃。人の腕が水平に戻す（ばねと減衰）
     let lx = 0, lz = 0, lm = 0
@@ -303,6 +306,14 @@ export function createPhys(opt = {}) {
         if (supports(c, oc, x.body, y.body)) { sup.add(y); queue.push(y) }
       })
     }
+    // 2026-12-26 夕 slowCarry の相手: トレーから接触でつながる物（法線・相対速度は問わない）。着いた直後で跳ねている物も、手の速い加速で滑らないように含める
+    if ((tray.hx || 1) > 1.0001) {
+      const tc = new Set(), q2 = []
+      const touch = (cA, cB) => { let ok = false; world.contactPair(cA, cB, m => { if (!ok && m.numSolverContacts() > 0) ok = true }); return ok }
+      for (const c of tray.cols) world.contactPairsWith(c, oc => { const it = P.colItem.get(oc.handle); if (it && !tc.has(it) && touch(c, oc)) { tc.add(it); q2.push(it) } })
+      while (q2.length) { const x = q2.shift(); for (const c of x.cols) world.contactPairsWith(c, oc => { const y = P.colItem.get(oc.handle); if (y && y !== x && !tc.has(y) && touch(c, oc)) { tc.add(y); q2.push(y) } }) }
+      for (const it of P.items.values()) it.carry = tc.has(it)
+    } else for (const it of P.items.values()) it.carry = false
     // 床に触れた物
     const onFloor = new Set()
     world.contactPairsWith(P.floorCol, oc => { const it = P.colItem.get(oc.handle); if (it) onFloor.add(it) })

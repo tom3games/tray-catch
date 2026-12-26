@@ -11,7 +11,7 @@ const b = await (engN === 'webkit' ? webkit : chromium).launch()
 const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 })
 const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()) })
 const out = []; const ok = (name, pass, m) => { out.push({ name, pass, m }); console.log(pass ? 'OK' : 'NG', name, JSON.stringify(m)) }
-await p.goto(`http://localhost:${PORT}/?seed=7&wave=1&miss=99`)
+await p.goto(`http://localhost:${PORT}/?seed=7&wave=1&miss=99${process.env.Q ? "&" + process.env.Q : ""}`)
 await p.waitForFunction(() => window.__trayReady, null, { timeout: 30000 })
 await p.click('#btnStart'); for (let i = 0; i < 3; i++) { await p.waitForTimeout(150); await p.click('#btnHowNext') }
 const st = () => p.evaluate(() => ({ ...window.tray.trayPos(), ts: window.tray.G.ts, caught: window.tray.G.P.totalCaught, pk: window.tray.peek(), phase: window.tray.G.phase }))

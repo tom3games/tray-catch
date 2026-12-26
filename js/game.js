@@ -3,9 +3,9 @@ window.__jsUp = true
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import RAPIER from '../vendor/rapier.mjs?v=4'
-import { initPhysics, createPhys, TUNE } from './phys.js?v=6'
+import { initPhysics, createPhys, TUNE } from './phys.js?v=7'
 import { ITEMS } from './items.js?v=4'
-import { makeWave, solveLaunch, rng, DIFF } from './waves.js?v=6'
+import { makeWave, solveLaunch, rng, DIFF } from './waves.js?v=7'
 import { createView, loadAssets } from './view.js?v=4'
 import { t, lang, setLang, apply as applyLang, onLang, titleFor, LANGS } from './i18n.js?v=4'
 
@@ -182,7 +182,7 @@ function onSlip(ws, v) {
 function release(ws, v, s) {
   s.released = true
   const p0 = view.slotWorld(v, s)
-  const tgt = { x: s.it.x, y: TUNE.y0 + 0.2 + 0.04, z: G.P.tray.p.z - 0.07 + s.it.z }
+  const tgt = { x: s.it.x, y: TUNE.y0 + 0.2 + 0.04, z: G.P.tray.p.z - TUNE.landZ + s.it.z }
   const T = Math.max(0.35, s.it.at - (G.tp - ws.slipT))
   const vel = solveLaunch(p0, tgt, T)
   const sp = s.it.spin, r = G.r

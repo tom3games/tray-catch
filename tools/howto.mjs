@@ -24,10 +24,10 @@ a = c; await drag(0, -H * 0.1); await p.waitForTimeout(500); c = await st()
 ok('h1a 上へ動かすと上へ', c.y > a.y + 0.02, { before: a.y.toFixed(2), after: c.y.toFixed(2) })
 await drag(-W * 0.15, H * 0.1); await p.waitForTimeout(300)
 // h1b: 滑ったら時間がゆっくり・物はあちこちへ・迎えに行くと受けられる
-await p.waitForFunction(() => window.tray.peek().some(q => q.t > 0.45 && Math.abs(q.x) < 0.5 && Math.abs(q.x - window.tray.G.P.tray.p.x) > 0.25), null, { timeout: 30000, polling: 16 })
+await p.waitForFunction(() => window.tray.peek().some(q => q.t > 0.45 && Math.abs(q.x) < 0.56 && Math.abs(q.x - window.tray.G.P.tray.p.x) > 0.25), null, { timeout: 30000, polling: 16 })
 c = await st()
 ok('h1b 滑ったら時間がゆっくり', c.ts < 0.9, { ts: c.ts.toFixed(2) })
-const first = c.pk.find(q => q.t > 0.4 && Math.abs(q.x) < 0.5 && Math.abs(q.x - c.x) > 0.25) || c.pk[0]; console.log('first', JSON.stringify(first), 'trayz', c.z.toFixed(3), 'y', c.y.toFixed(3))
+const first = c.pk.find(q => q.t > 0.4 && Math.abs(q.x) < 0.56 && Math.abs(q.x - c.x) > 0.25) || c.pk[0]; console.log('first', JSON.stringify(first), 'trayz', c.z.toFixed(3), 'y', c.y.toFixed(3))
 ok('h1b 物はトレーから離れた所へ飛ぶ（動かないと受けられない）', Math.abs(first.x - c.x) > 0.25, { land: first.x.toFixed(2), tray: c.x.toFixed(2) })
 // 迎えに行く: 着地点へ指で動かす（1回のドラッグを小分けにして追う）
 const caught0 = c.caught

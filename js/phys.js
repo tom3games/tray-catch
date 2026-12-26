@@ -14,7 +14,7 @@ const GR = { tray: grp(1, 2 | 4), air: grp(2, 1 | 4 | 8), item: grp(4, 1 | 2 | 4
 export const TUNE = {
   dt: 1 / 120, iters: 8, pgs: 1,
   // トレー（brief 13 の初期案: 幅45〜50cm・奥行き32〜38cm・縁1〜2cm・400〜700g）
-  trayW: 0.46, trayD: 0.34, trayTh: 0.012, rimH: 0.02, trayFr: 0.9, trayRest: 0.1, trayMass: 0.55,
+  trayW: 0.46, trayD: 0.39, trayTh: 0.012, rimH: 0.03, trayFr: 0.9, trayRest: 0.1, trayMass: 0.55,
   // 手の動き（物理時間で。brief 20: 水平1.5〜3.0m/s・垂直1.0〜2.0m/s・加速度5〜12m/s²）
   vmaxH: 3.0, vmaxV: 1.5, amax: 10, follow: 18, amaxLoad: 0.2, amaxLoadX: 0.1, slowHand: 1, slowCarry: 1,  // 2026-12-26 夕 本人「スロー中も指どおりに」で 1（スロー中も手は実時間）。上の物へは同じ割合の速さを渡して滑りを普段どおりに・waves/bot を作り直した。以下は前の記録: 2026-12-26 横だけ載せた重さでの減速を半分に（積むほど指に遅れる）。slowHand=スロー中に手を実時間へ寄せる指数（0=しない・1=完全）。0.5 でスロー中の遅れは約180→60msになるが、human 10.2→8.7・expert 10.3→7 で human<expert が崩れるので 0 に戻した slowHand: 0,  // 2026-12-25 夜 本人「左右がふらふら・指に合ってない」: 指を止めて 0.4〜0.5秒遅れていた→上限を上げて 0.35秒に（14 にすると 0.1秒だが bot の積む数が 9.8→7.3 個に落ちた）  // 2026-12-25 載せた重さで手の加速が落ちる（amax/(1+0.2·kg)・揺らしで落ちる量を減らす）
   xRange: 0.62, y0: 0.9, y1: 1.3, z0: 0.06, z1: -0.12,
@@ -29,6 +29,8 @@ export const TUNE = {
   sagPerKg: 0.006,
   // 下げながら受けた時の衝撃吸収: トレーが下がる速さ absV0〜absV1 m/s で反発が 100%→0
   absV0: 0.05, absV1: 0.3, absZone: 0.08, absK: 0.35, absH: 1, absBase: 0.6,
+  // 2026-12-27 段6: トレーを深く（0.34→0.40）・縁を高く（2→3cm）＝皿が縁からはみ出して落ちる量を減らす。着地目標を奥寄り 0.07→0.03。着いた物の回転を落ち着かせる（空中の回転 3〜9rad/s のまま山に着くと縁で跳ねて転がる）。landAd=着いてからの角速度の減衰（転がりにくさ）・landSpin=最初に触れた瞬間に回転へ掛ける割合
+  landAd: 8, landSpin: 0.3, landLd: 0, landZ: 0.03,
   floorKeep: 4, maxFloor: 28,
 }
 
@@ -172,6 +174,7 @@ export function createPhys(opt = {}) {
       const c = world.createCollider(cd, body)
       cols.push(c); P.colItem.set(c.handle, it)
     }
+    if (it.landed) settle(it, false)
     P.items.set(id, it)
     if (!P.roots.has(rootId)) P.roots.set(rootId, { id: rootId, def: o.rootDef ? ITEMS[o.rootDef] : def, parts: new Set(), counted: false, ever: false, lost: false, wave: it.wave })
     P.roots.get(rootId).parts.add(id)
@@ -179,10 +182,16 @@ export function createPhys(opt = {}) {
     ev({ type: 'spawn', id, def: defId })
     return it
   }
+  function settle(it, first) {
+    if (T.landAd > 0) it.body.setAngularDamping(Math.max(it.def.ad ?? 0.2, T.landAd))
+    if (T.landLd > 0) it.body.setLinearDamping(Math.max(it.def.ld ?? 0.02, T.landLd))
+    if (first && T.landSpin !== 1) { const w = it.body.angvel(); it.body.setAngvel({ x: w.x * T.landSpin, y: w.y * T.landSpin, z: w.z * T.landSpin }, true) }
+  }
   function land(it) {
     if (it.landed) return
     it.landed = true
     for (const c of it.cols) c.setCollisionGroups(GR.item)
+    settle(it, true); P.lastLandT = P.t
   }
   P.land = land
   function removeItem(it) {
@@ -330,6 +339,7 @@ export function createPhys(opt = {}) {
         if (!it.counted && it.supT >= T.stableT) { it.counted = true; it.state = 'STABLY_CAUGHT'; caught(it) }
         else if (!it.counted) it.state = 'SUPPORTED'
       } else {
+        if (it.unsupT === 0 && it.counted) it.leave = { ay: Math.round(tray.a.y * 10) / 10, vy: Math.round(tray.v.y * 10) / 10, az: Math.round(tray.a.z * 10) / 10, pitch: Math.round(tray.pitch * 100) / 100, ts: Math.round((P.timeScale ?? 1) * 100) / 100, ax: Math.round(tray.a.x * 10) / 10, vx: Math.round(tray.v.x * 10) / 10, roll: Math.round(tray.roll * 100) / 100, sl: Math.round((P.t - (P.lastLandT ?? -9)) * 100) / 100, px: Math.round((it.body.translation().x - tray.p.x) * 100) / 100, pz: Math.round((it.body.translation().z - tray.p.z) * 100) / 100, py: Math.round((it.body.translation().y - tray.p.y - tray.top) * 100) / 100, lv2: (v => Math.round(Math.hypot(v.x, v.y, v.z) * 10) / 10)(it.body.linvel()), lean: Math.round(tray.lean * 100) / 100, n: P.cur, wt: Math.round(P.curWeight * 100) / 100 }
         it.unsupT += dt
         if (it.counted && it.unsupT > T.graceT) { it.counted = false; it.supT = 0; it.state = 'FALLING_OFF' }
         else if (!it.counted) { it.supT = 0; if (it.state === 'SUPPORTED') it.state = it.landed ? 'FALLING_OFF' : 'AIRBORNE' }
@@ -360,7 +370,7 @@ export function createPhys(opt = {}) {
     const anyHeld = [...r.parts].some(pid => { const p = P.items.get(pid); return p && p !== it && p.state !== 'LOST' && (p.sup || p.counted) })
     if (anyHeld) return
     r.lost = true; P.misses++; P.combo = 0
-    P.missLog.push({ t: P.t, root: r.id, def: r.def.id, wave: r.wave, ever: r.ever, touched: !!it.touched, ti: it.touchInfo, dx: Math.round((it.body.translation().x - tray.p.x) * 100) / 100, lean: Math.round(tray.lean * 100) / 100 })
+    P.missLog.push({ t: P.t, root: r.id, def: r.def.id, wave: r.wave, ever: r.ever, touched: !!it.touched, ti: it.touchInfo, dx: Math.round((it.body.translation().x - tray.p.x) * 100) / 100, lean: Math.round(tray.lean * 100) / 100, lv: it.leave })
     ev({ type: 'miss', root: r.id, def: r.def.id, ever: r.ever })
     P.onMiss && P.onMiss(r)
   }

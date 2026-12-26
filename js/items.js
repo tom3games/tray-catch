@@ -128,7 +128,8 @@ export const ITEMS = {
 // 一人目の8個（平らで取りやすい物を中心に、転がる物を少し）。brief 08 の仮の構成から
 export const FIRST_WAVE = ['milk', 'bread', 'burger', 'apple', 'onigiri', 'pudding', 'smallplate', 'sandwich']
 
-export const ITEM_FR_ADD = 0.2, ITEM_REST_MUL = 0.5
+const IQ = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams()   // 試験用: ?I.frAdd=・?I.restMul=・?I.frX=
+export const ITEM_FR_ADD = Number(IQ.get('I.frAdd') ?? 0.2), ITEM_REST_MUL = Number(IQ.get('I.restMul') ?? 0.5), ITEM_FR_X = Number(IQ.get('I.frX') ?? 1)
 // 物の外接（見積もり用）: 半径
 for (const k in ITEMS) {
   const d = ITEMS[k]
@@ -136,6 +137,6 @@ for (const k in ITEMS) {
   d.mass = d.parts.reduce((s, p) => s + p.m, 0)
   d.rad = Math.hypot(...d.size) / 2
   // 2026-12-25 物どうしの摩擦を +0.2・反発を半分に（飛んできた物が山に当たって転げ落ちる量を減らす。pile.html で 30/48→39/48 個が残る）
-  d.fr = Math.min(1, d.fr + ITEM_FR_ADD); d.rest *= ITEM_REST_MUL
+  d.fr = Math.min(1, d.fr + ITEM_FR_ADD) * ITEM_FR_X; d.rest *= ITEM_REST_MUL
 }
 export const SPAWNABLE = Object.keys(ITEMS).filter(k => !ITEMS[k].frag)

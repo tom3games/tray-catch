@@ -1,7 +1,7 @@
 // 転ぶ人と飛ぶ物の生成（SpawnTrajectoryGenerator / WaveController / DifficultyManager）
 // 制御されたランダム: 飛ばす物→着く時刻→着く位置→初速を逆算→前の物からトレーで間に合うか確かめる
 import { ITEMS, FIRST_WAVE, SPAWNABLE } from './items.js'
-import { TUNE } from './phys.js?v=6'   // 2026-12-26 game.js と同じ ?v で読む（別の物として読まれ TUNE が2つになっていた）
+import { TUNE } from './phys.js?v=7'   // 2026-12-26 game.js と同じ ?v で読む（別の物として読まれ TUNE が2つになっていた）
 
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
 
@@ -10,7 +10,7 @@ export const DIFF = {
   scale0: 0.45, scaleStep: 0.03, scaleMax: 0.7,   // 2026-12-25 間隔を長くした分だけスローを弱める（0.25→0.45）
   // 2026-12-26 夕 スロー中も手は実時間（phys.js slowHand 1）。間隔・届く距離を実時間で決め直す（前は「スロー中は手も遅い」前提で物理時間だった）
   // gapR*: 次の物が着くまでの実時間の秒。react: 人が見て動き出すまで（この分は届く距離に数えない）。jump*: 前の物から離す距離
-  gapR0: 1.2, gapR1: 1.1, gapRStep: 0.06, gapRMin: 0.7, react: 0.25, jump1: 0.34, jumpStep: 0.03, jumpMax: 0.5,
+  gapR0: 1.1, gapR1: 0.7, gapRStep: 0.05, gapRMin: 0.5, react: 0.18, jump1: 0.4, jumpStep: 0.04, jumpMax: 0.7,   // 2026-12-27 段6: トレーを深くした分、間隔を詰め・跳ぶ距離を広げて「届く上手さ」で差が出るように
   w0off: 0.2,
 }
 

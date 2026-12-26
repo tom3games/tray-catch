@@ -3,7 +3,7 @@ import '../mute-auto.mjs'
 import { chromium } from 'playwright'
 import { spawn } from 'node:child_process'
 const q = process.argv[2] || ''
-const PORT = 5900 + Math.floor(Math.random() * 90)
+const PORT = 6200 + Math.floor(Math.random() * 2000)
 const srv = spawn('node', ['server.mjs'], { env: { ...process.env, PORT: String(PORT) }, cwd: new URL('..', import.meta.url).pathname })
 await new Promise(r => setTimeout(r, 600))
 const b = await chromium.launch(); const p = await b.newPage()

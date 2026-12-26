@@ -9,6 +9,8 @@ const Q = new URLSearchParams(location.search)
 for (const [k, v] of Q) if (k in TUNE) TUNE[k] = Number(v)
 if (Q.get('restMul')) for (const d of Object.values(ITEMS)) d.rest = d.rest * Number(Q.get('restMul'))
 if (Q.get('frAdd')) for (const d of Object.values(ITEMS)) d.fr = Math.min(1, d.fr + Number(Q.get('frAdd')))
+if (Q.get('adMul')) for (const d of Object.values(ITEMS)) d.ad = (d.ad ?? 0.2) * Number(Q.get('adMul'))
+if (Q.get('frX')) for (const d of Object.values(ITEMS)) d.fr = d.fr * Number(Q.get('frX'))
 const run = (P, sec) => { for (let i = 0, n = Math.round(sec / TUNE.dt); i < n; i++) P.step() }
 const sets = [
   ['plate', 'bread', 'milk', 'onigiri', 'pudding', 'sandwich', 'apple', 'smallplate', 'can', 'orange', 'burger', 'donut'],

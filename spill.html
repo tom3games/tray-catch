@@ -17,6 +17,7 @@ const sets = [
   ['plate', 'onigiri', 'bread', 'sandwich', 'milk', 'pudding', 'bread', 'orange', 'can', 'donut'],
 ]
 const moves = [0.35, -0.2, 0.3, -0.35, 0.1, -0.3, 0.25, 0]
+if (Q.get('frX')) for (const d of Object.values(ITEMS)) d.fr = d.fr * Number(Q.get('frX'))
 const run = (P, sec) => { for (let i = 0, n = Math.round(sec / TUNE.dt); i < n; i++) P.step() }
 const out = []
 for (const kinds of sets) {

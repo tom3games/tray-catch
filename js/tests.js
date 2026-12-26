@@ -111,7 +111,7 @@ export function runPhysTests() {
 
   T('11 トレーの縁にバナナを落とす', '形と重心で引っかかる場合がある', () => {
     const res = []
-    for (const dz of [0.14, 0.16, 0.175, 0.19, 0.2]) {
+    for (const dz of [0.165, 0.185, 0.2, 0.215, 0.225]) {
       const P = mk(); const b = P.spawn('banana', { p: up(0, top(P) + 0.12, dz), q: { x: 0, y: Math.sin(Math.PI / 4), z: 0, w: Math.cos(Math.PI / 4) }, landed: true }); run(P, 2.5)
       res.push(b.state === 'LOST' ? '落ちた' : b.counted ? '残った' : b.state)
     }

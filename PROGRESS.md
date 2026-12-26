@@ -84,3 +84,14 @@
 - 受け入れ: idle 5.9 ≦ human 12.7 の半分（6.35）・human < expert（中央値 12.5 と 14.5）。結果画面まで 30/30・エラー0。howto: chromium 390x844 9/9・webkit 375x553 9/9。物理テスト 17/18（3 は前から）
 - WebKit 375x553 の bot: human 2回（seed 130・131）が結果画面まで通り、エラー0・evaluate も止まらず。前に止まったのは bot の並列起動などで重かった時の道具側の問題とみられる（再現せず）
 - 注意: absBase 0.6 は human 10.0・idle 5.9 で効果なし（idle だけ上がる）。bot の起動待ち 30 秒のタイムアウトがたまに出る（expert 1回・やり直しで解消）
+
+## 2026-12-26 左右のふらふら（指に付く）
+| 項目 | 前（525bbd0） | 今（v=5） |
+|---|---|---|
+| 指 137px で画面上のトレーが動く量（tools/follow.mjs） | 24px | 33px（カメラ倍率 0.78→0.68） |
+| 載せた重さでの横の減速 | amax/(1+0.2kg) | 横だけ amax/(1+0.1kg)（amaxLoadX） |
+| bot 6回(seed100〜) idle / human / expert | 5.5 / 10.2 / 10.3 | 5.5 / 9.7 / 10.3 |
+| spill 合計 / phys-test / howto | 16 / 18 / - | 15 / 18 OK / chromium 9/9・webkit 9/9 |
+- スロー中の遅れ（指を止めてから 3cm 以内）は約 60ms（軽い時）〜 180ms（重い時）のまま。手を実時間にする案（slowHand 0.5: 速さ・追従 1/ts、加速 1/ts²、傾きは割り戻し）は遅れが約 60ms になるが human 8.7・expert 7 で human<expert が崩れた（full=1 は human 5.4）。bot はスロー中の遅い手に合わせて作られているため。入れるなら waves の着く時刻・bot の見込みも作り直しが必要（未着手）
+- tiltZeta 0.75→1.0 は spill 10 に減るが howto「放っておくと傾きが増える」が NG になるので戻した
+- 道具: tools/follow.mjs（遅れ・行き過ぎ・画面上の動き）・tools/tmp-edge.mjs（カメラ倍率ごとの位置）

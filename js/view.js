@@ -426,7 +426,7 @@ export function createView(canvas, assets, opt = {}) {
   }
   resize()
   function placeCamera(tp, dtReal, mode) {
-    cam.x += (tp.x * 0.78 - cam.x) * Math.min(1, dtReal * 14) // 2026-12-25 夜: 追いつく速さ 5 だと指を止めた後も画面が流れて「ふらふら」に見えた
+    cam.x += (tp.x * 0.68 - cam.x) * Math.min(1, dtReal * 14) // 2026-12-26 倍率 0.78→0.68（指を動かした分の画面上の動き +37%・縦画面の x=0.62 は中心が右寄りになるが画面内）  // 2026-12-25 夜: 追いつく速さ 5 だと指を止めた後も画面が流れて「ふらふら」に見えた
     const sh = cam.shake; cam.shake = Math.max(0, cam.shake - dtReal * 2.5)
     const jx = (Math.random() - 0.5) * sh * 0.02, jy = (Math.random() - 0.5) * sh * 0.02
     if (mode === 'third') {

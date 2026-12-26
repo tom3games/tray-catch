@@ -16,7 +16,7 @@ export const TUNE = {
   // トレー（brief 13 の初期案: 幅45〜50cm・奥行き32〜38cm・縁1〜2cm・400〜700g）
   trayW: 0.46, trayD: 0.34, trayTh: 0.012, rimH: 0.02, trayFr: 0.9, trayRest: 0.1, trayMass: 0.55,
   // 手の動き（物理時間で。brief 20: 水平1.5〜3.0m/s・垂直1.0〜2.0m/s・加速度5〜12m/s²）
-  vmaxH: 3.0, vmaxV: 1.5, amax: 10, follow: 18, amaxLoad: 0.2,  // 2026-12-25 夜 本人「左右がふらふら・指に合ってない」: 指を止めて 0.4〜0.5秒遅れていた→上限を上げて 0.35秒に（14 にすると 0.1秒だが bot の積む数が 9.8→7.3 個に落ちた）  // 2026-12-25 載せた重さで手の加速が落ちる（amax/(1+0.2·kg)・揺らしで落ちる量を減らす）
+  vmaxH: 3.0, vmaxV: 1.5, amax: 10, follow: 18, amaxLoad: 0.2, amaxLoadX: 0.1, slowHand: 0,  // 2026-12-26 横だけ載せた重さでの減速を半分に（積むほど指に遅れる）。slowHand=スロー中に手を実時間へ寄せる指数（0=しない・1=完全）。0.5 でスロー中の遅れは約180→60msになるが、human 10.2→8.7・expert 10.3→7 で human<expert が崩れるので 0 に戻した slowHand: 0,  // 2026-12-25 夜 本人「左右がふらふら・指に合ってない」: 指を止めて 0.4〜0.5秒遅れていた→上限を上げて 0.35秒に（14 にすると 0.1秒だが bot の積む数が 9.8→7.3 個に落ちた）  // 2026-12-25 載せた重さで手の加速が落ちる（amax/(1+0.2·kg)・揺らしで落ちる量を減らす）
   xRange: 0.62, y0: 0.9, y1: 1.3, z0: 0.06, z1: -0.12,
   // 傾き（brief 16: 通常3〜6度・急な時8〜12度）
   // 2026-12-25 加速で手首が倒れる分を 0.0065→0.03 に（急に動かした時に上の物が慣性で滑る量が減る。揺らしの計測 spill.html で 12/57→5/56 個）
@@ -102,10 +102,12 @@ export function createPhys(opt = {}) {
     } else {
       if (tgt && tgt.p) { tx = tgt.p.x ?? tx; ty = tgt.p.y ?? ty; tz = tgt.p.z ?? tz }
       // 止まれる速さ（√2ad）と追従（距離×強さ）の小さい方を目標の速さにし、加速度の上限で近づける（行き過ぎない）
+      // 2026-12-26 本人「まだふらふら・指に合ってない」: スロー中（timeScale≒0.48）は手の物理も遅く進み、指を止めてから追いつくまで約180ms（通常60ms）だった。手は実時間で動く＝速さ・追従を 1/ts、加速を 1/ts² に割り戻す（横だけ。縦は物を受ける間合いなのでそのまま）
+      const hs = 1 / Math.max(0.3, P.timeScale ?? 1), hx = Math.pow(hs, T.slowHand); tray.hx = hx
       const am = amaxOf(P.curWeight)
-      const ax = (d, vmax) => Math.sign(d) * Math.min(vmax, Math.sqrt(2 * am * 0.85 * Math.abs(d)), T.follow * Math.abs(d))
-      const want = { x: ax(tx - tray.p.x, T.vmaxH), y: ax(ty - tray.p.y, T.vmaxV), z: ax(tz - tray.p.z, T.vmaxV) }
-      for (const k of ['x', 'y', 'z']) { const dv = Math.max(-am * dt, Math.min(am * dt, want[k] - tray.v[k])); tray.v[k] += dv }
+      const ax = (d, vmax, k = 1) => Math.sign(d) * Math.min(vmax * k, Math.sqrt(2 * am * k * k * 0.85 * Math.abs(d)), T.follow * k * Math.abs(d))
+      const want = { x: ax(tx - tray.p.x, T.vmaxH, hx), y: ax(ty - tray.p.y, T.vmaxV), z: ax(tz - tray.p.z, T.vmaxV) }
+      for (const k of ['x', 'y', 'z']) { const a2 = k === 'x' ? TUNE.amax / (1 + TUNE.amaxLoadX * P.curWeight) * hx * hx : am; const dv = Math.max(-a2 * dt, Math.min(a2 * dt, want[k] - tray.v[k])); tray.v[k] += dv }
     }
     for (const k of ['x', 'y', 'z']) { tray.a[k] = (tray.v[k] - vOld[k]) / dt; tray.p[k] += tray.v[k] * dt }
     // 傾き: 加速度（手首が遅れる）＋片寄った重さ＋強い衝撃。人の腕が水平に戻す（ばねと減衰）
@@ -121,7 +123,7 @@ export function createPhys(opt = {}) {
       if (toward > 0.05) L = Math.sign(L) * Math.max(0, Math.abs(L) - T.leanFix * toward * dt)
       tray.lean = clamp(L, -T.leanMax, T.leanMax)
     } else tray.lean = 0
-    const rollT = clamp(-tray.a.x * T.tiltAcc, -T.tiltMax, T.tiltMax) + tray.lean
+    const rollT = clamp(-tray.a.x / ((tray.hx || 1) ** 2) * T.tiltAcc, -T.tiltMax, T.tiltMax) + tray.lean
     const pitchT = clamp(tray.a.z * T.tiltAcc * 0.6, -T.tiltMax * 0.6, T.tiltMax * 0.6)
     const c = 2 * Math.sqrt(T.tiltK) * T.tiltZeta
     tray.rv += (T.tiltK * (rollT - tray.roll) - c * tray.rv) * dt + tray.kick; tray.kick = 0

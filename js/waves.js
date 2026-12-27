@@ -1,7 +1,7 @@
 // 転ぶ人と飛ぶ物の生成（SpawnTrajectoryGenerator / WaveController / DifficultyManager）
 // 制御されたランダム: 飛ばす物→着く時刻→着く位置→初速を逆算→前の物からトレーで間に合うか確かめる
 import { ITEMS, FIRST_WAVE, SPAWNABLE } from './items.js'
-import { TUNE } from './phys.js?v=7'   // 2026-12-26 game.js と同じ ?v で読む（別の物として読まれ TUNE が2つになっていた）
+import { TUNE } from './phys.js?v=8'   // 2026-12-26 game.js と同じ ?v で読む（別の物として読まれ TUNE が2つになっていた）
 
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
 

@@ -14,7 +14,7 @@ const GR = { tray: grp(1, 2 | 4), air: grp(2, 1 | 4 | 8), item: grp(4, 1 | 2 | 4
 export const TUNE = {
   dt: 1 / 120, iters: 8, pgs: 1,
   // トレー（brief 13 の初期案: 幅45〜50cm・奥行き32〜38cm・縁1〜2cm・400〜700g）
-  trayW: 0.46, trayD: 0.39, trayTh: 0.012, rimH: 0.03, trayFr: 0.9, trayRest: 0.1, trayMass: 0.55,
+  trayW: 0.46, trayD: 0.39, trayTh: 0.012, rimH: 0.03, trayFr: 0.9, trayRest: 0.1, restMul: 2, trayMass: 0.55,
   // 手の動き（物理時間で。brief 20: 水平1.5〜3.0m/s・垂直1.0〜2.0m/s・加速度5〜12m/s²）
   vmaxH: 3.0, vmaxV: 1.5, amax: 10, follow: 18, amaxLoad: 0.2, amaxLoadX: 0.1, slowHand: 1, slowCarry: 1,  // 2026-12-26 夕 本人「スロー中も指どおりに」で 1（スロー中も手は実時間）。上の物へは同じ割合の速さを渡して滑りを普段どおりに・waves/bot を作り直した。以下は前の記録: 2026-12-26 横だけ載せた重さでの減速を半分に（積むほど指に遅れる）。slowHand=スロー中に手を実時間へ寄せる指数（0=しない・1=完全）。0.5 でスロー中の遅れは約180→60msになるが、human 10.2→8.7・expert 10.3→7 で human<expert が崩れるので 0 に戻した slowHand: 0,  // 2026-12-25 夜 本人「左右がふらふら・指に合ってない」: 指を止めて 0.4〜0.5秒遅れていた→上限を上げて 0.35秒に（14 にすると 0.1秒だが bot の積む数が 9.8→7.3 個に落ちた）  // 2026-12-25 載せた重さで手の加速が落ちる（amax/(1+0.2·kg)・揺らしで落ちる量を減らす）
   xRange: 0.62, y0: 0.9, y1: 1.3, z0: 0.06, z1: -0.12,
@@ -167,7 +167,7 @@ export function createPhys(opt = {}) {
     const cols = []
     const it = { id, root: rootId, def, body, cols, state: o.state || 'AIRBORNE', landed: !!o.landed, sup: false, supT: 0, unsupT: 0, counted: false, born: P.t, lostT: -1, wave: o.wave ?? -1, squish: 0, hits: 0, liquid: def.liquid ? 1 : 0, lastSnd: -9 }
     for (const part of def.parts) {
-      const cd = colliderDesc(part).setTranslation(...part.p).setMass(part.m).setFriction(def.fr).setRestitution(def.rest)
+      const cd = colliderDesc(part).setTranslation(...part.p).setMass(part.m).setFriction(def.fr).setRestitution(Math.min(0.6, def.rest * T.restMul))
         .setCollisionGroups(it.landed ? GR.item : GR.air).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS | R.ActiveEvents.CONTACT_FORCE_EVENTS)
         .setContactForceEventThreshold(def.mass * 9.81 * 2.5)
       if (part.q) cd.setRotation({ x: part.q[0], y: part.q[1], z: part.q[2], w: part.q[3] })

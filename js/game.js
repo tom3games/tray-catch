@@ -3,9 +3,9 @@ window.__jsUp = true
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import RAPIER from '../vendor/rapier.mjs?v=4'
-import { initPhysics, createPhys, TUNE } from './phys.js?v=7'
+import { initPhysics, createPhys, TUNE } from './phys.js?v=8'
 import { ITEMS } from './items.js?v=4'
-import { makeWave, solveLaunch, rng, DIFF } from './waves.js?v=7'
+import { makeWave, solveLaunch, rng, DIFF } from './waves.js?v=8'
 import { createView, loadAssets } from './view.js?v=4'
 import { t, lang, setLang, apply as applyLang, onLang, titleFor, LANGS } from './i18n.js?v=4'
 
@@ -315,16 +315,6 @@ function fillResult() {
 }
 function shareText() { const n = G.P.max; return `${t('shareText', { n })}\n${t('by')}\n#TRAYHERO` }
 $('btnPost').onclick = () => { const u = 'https://x.com/intent/post?text=' + encodeURIComponent(shareText()) + '&url=' + encodeURIComponent(URL_GAME); window.open(u, '_blank') }
-$('btnImg').onclick = async () => {
-  const P = G.P; if (!P || !P.snap) return
-  const cv = view.shareImage(P.snap, { title: 'TRAY HERO', sub: t('kicker'), label: t('resLabel'), unit: t('unit') || 'items', lines: [`${t('sWeight')} ${P.maxWeight.toFixed(1)}kg ・ ${t('sHeight')} ${Math.round(P.maxHeight * 100)}cm`, `${t('sTitle')} ${titleFor(P.max)}`], site: t('site') })
-  window.__shareCanvas = cv
-  const blob = await new Promise(r => cv.toBlob(r, 'image/png'))
-  const file = new File([blob], `trayhero-${P.max}.png`, { type: 'image/png' })
-  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: shareText() + '\n' + URL_GAME }); return } } catch (e) { if (e && e.name === 'AbortError') return }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove()
-  try { await navigator.clipboard.writeText(shareText() + '\n' + URL_GAME) } catch (e) {}
-}
 
 // ---------- 通常速度のリプレイ（記録した位置と回転を第三者の目で） ----------
 const RP = { i: 0, t0: 0, frames: null }
